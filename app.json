@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Zombie Run Inmersivo",
+    "slug": "zombie-run-inmersivo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Necesitamos tu GPS para detectar velocidad y activar persecuciones en tiempo real."
+      }
+    },
+    "android": {
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
+    }
+  }
+}

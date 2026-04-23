@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Zombie Street Survival Mobile</title>
+  <style>
+    :root {
+      --ocean: #0b3b4b;
+      --danger: #e63946;
+      --safe: #2a9d8f;
+      --accent: #ff9f1c;
+      --ink: #101314;
+      --card: rgba(253, 248, 238, 0.93);
+      --line: rgba(16, 19, 20, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #0d2630;
+      color: var(--ink);
+      touch-action: manipulation;
+    }
+
+    #map {
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      min-height: 100vh;
+    }
+
+    .mobile-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 950;
+      background: rgba(6, 15, 19, 0.86);
+      color: #f7f6f0;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      padding: 24px;
+    }
+
+    .mobile-overlay p {
+      margin: 0;
+      max-width: 420px;
+      line-height: 1.45;
+      font-size: 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .status-pill {
+      position: fixed;
+      top: calc(10px + env(safe-area-inset-top));
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      z-index: 500;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+      padding: 10px 12px;
+      pointer-events: none;
+    }
+
+    #statusText {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #13252a;
+    }
+
+    #missionText {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: rgba(19, 37, 42, 0.8);
+    }
+
+    .stats-strip {
+      position: fixed;
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: calc(72px + env(safe-area-inset-bottom));
+      z-index: 500;
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .chip {
+      flex: 0 0 auto;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .controls {
+      position: fixed;
+      left: max(10px, env(safe-area-inset-left));
+      right: max(10px, env(safe-area-inset-right));
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      z-index: 520;
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    button {
+      flex: 0 0 auto;
+      border: 0;
+      border-radius: 12px;
+      min-height: 44px;
+      padding: 10px 12px;
+      font: 700 13px/1 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #ffffff;
+      background: var(--ocean);
+      box-shadow: 0 8px 16px rgba(9, 33, 44, 0.35);
+      cursor: pointer;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.secondary {
+      background: #215564;
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .info-fab {
+      position: fixed;
+      right: max(10px, env(safe-area-inset-right));
+      top: calc(86px + env(safe-area-inset-top));
+      z-index: 530;
+      min-height: 38px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: var(--accent);
+      color: #1b2326;
+      box-shadow: 0 8px 16px rgba(28, 32, 10, 0.25);
+    }
+
+    .log-panel {
+      position: fixed;
+      top: calc(126px + env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      width: min(320px, calc(100% - 20px));
+      max-height: 42dvh;
+      z-index: 540;
+      background: rgba(250, 247, 240, 0.96);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 16px 30px rgba(0, 0, 0, 0.24);
+      overflow: auto;
+      padding: 8px 10px;
+    }
+
+    #eventLog {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    #eventLog li {
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px dashed rgba(16, 19, 20, 0.12);
+    }
+
+    .player-pin,
+    .zombie-pin,
+    .item-pin {
+      background: transparent;
+      border: none;
+    }
+
+    .player-pin .dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 3px solid #ffffff;
+      background: var(--safe);
+      box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.25);
+    }
+
+    .zombie-pin .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2px solid #ffffff;
+      background: var(--danger);
+      box-shadow: 0 0 0 5px rgba(230, 57, 70, 0.23);
+    }
+
+    .item-pin .dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      transform: rotate(45deg);
+      border: 2px solid #113642;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(255, 159, 28, 0.23);
+    }
+
+    .camera-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 980;
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      background: rgba(9, 16, 19, 0.75);
+      backdrop-filter: blur(4px);
+    }
+
+    .camera-card {
+      width: min(460px, 100%);
+      border-radius: 14px;
+      background: #fcf7ec;
+      border: 1px solid var(--line);
+      padding: 12px;
+    }
+
+    .camera-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #173844;
+    }
+
+    #cameraPreview {
+      width: 100%;
+      min-height: 210px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #0a181e;
+      object-fit: cover;
+    }
+
+    .camera-actions {
+      margin-top: 10px;
+      display: grid;
+      gap: 8px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <div id="mobileOverlay" class="mobile-overlay hidden">
+    <p>Esta version es solo para celular. Abrela desde tu telefono para usar GPS real y camara.</p>
+  </div>
+
+  <section class="status-pill">
+    <strong id="statusText">Listo para iniciar.</strong>
+    <small id="missionText">Muévete en la vida real para mover al personaje.</small>
+  </section>
+
+  <button id="togglePanelBtn" class="info-fab secondary">Eventos</button>
+
+  <section class="log-panel hidden" id="logPanel">
+    <ul id="eventLog"></ul>
+  </section>
+
+  <section class="stats-strip">
+    <span class="chip">vida: <strong id="healthText">100</strong></span>
+    <span class="chip">sum: <strong id="suppliesText">2</strong></span>
+    <span class="chip">zomb: <strong id="zombiesText">0</strong></span>
+    <span class="chip">tiempo: <strong id="timeText">0s</strong></span>
+    <span class="chip">gps: <strong id="accuracyText">--</strong></span>
+    <span class="chip">modo: <strong id="modeText">espera</strong></span>
+  </section>
+
+  <section class="controls">
+    <button id="startBtn">Iniciar</button>
+    <button id="collectBtn">Recolectar</button>
+    <button id="useSupplyBtn">Curar</button>
+    <button id="centerBtn">Centrar</button>
+    <button id="indoorBtn">Modo interior</button>
+    <button id="restartBtn" class="danger hidden">Revivir</button>
+  </section>
+
+  <input id="photoInput" class="hidden" type="file" accept="image/*" capture="environment" />
+
+  <div id="cameraModal" class="camera-modal hidden">
+    <div class="camera-card">
+      <h2 id="cameraTitle">Camara</h2>
+      <video id="cameraPreview" autoplay playsinline></video>
+      <canvas id="cameraCanvas" class="hidden"></canvas>
+      <div class="camera-actions">
+        <button id="snapBtn">Tomar foto</button>
+        <button id="uploadBtn">Subir imagen</button>
+        <button id="closeCameraBtn" class="secondary">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./app.js" defer></script>
+</body>
+</html>
